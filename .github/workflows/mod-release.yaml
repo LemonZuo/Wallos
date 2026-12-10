@@ -125,6 +125,15 @@ jobs:
     container: php:8.3-cli
     steps:
       - uses: actions/checkout@v4
+      # The plain php image lacks gd and zip, which the production image ships
+      # and the data transfer, logo variant and backup tests need.
+      - name: Install the PHP extensions the tests need
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev libzip-dev
+          docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp
+          docker-php-ext-install -j"$(nproc)" gd zip
+          php -m | grep -qx gd && php -m | grep -qx zip
       - name: Run the test suite
         run: php tests/run.php
 
